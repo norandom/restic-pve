@@ -10,7 +10,7 @@ you can follow and check.
 The block view halfway through a demo run (`restic-pve demo pack`, made-up disk, reads no data).
 
 This repository is the tool. On the Proxmox host it is complete: install, hand out guest images,
-update itself, uninstall. On the backup machine it provides the `stream`, `watch`, `status`,
+update itself, uninstall. On the backup machine it provides the `pieces`, `stream`, `watch`, `status`,
 `keys` and `space` commands. Everything else on the backup machine (the schedule, the calls to
 restic and rclone, the setup) is still done by control code that is not published. Making the
 backup machine installable from this repository alone is the next stage. You cannot set up a
@@ -31,9 +31,6 @@ It is not for you (yet) if:
 - you back up LXC containers: the host side offers only guests from `qm list`;
 - you need arm64, or a storage other than Google Drive with a guided setup (Google Drive is the
   only tested storage);
-- you need changed-block reads: every guest backup reads the whole disk, and restic
-  deduplicates what did not change (the Proxmox side of changed reads is built and can be turned
-  on, for single hosts only, not for cluster nodes; the backup machine does not use it yet);
 - one backup machine has to serve several Proxmox hosts.
 
 It does not replace or touch an existing vzdump job or Proxmox Backup Server. On the host it adds
@@ -55,6 +52,21 @@ one restricted backup user and the few files listed in [docs/host.md](docs/host.
 4. Made for everyday admins. The install form explains each value in two or three sentences,
    with an example or a list to pick from, and nothing changes on the host before you choose
    Install. When something is wrong, the status screen names the command that fixes it.
+
+## Reading only changed blocks
+
+On a standalone Proxmox VE 8.4 or newer host with a compatible backup provider interface,
+you can enable **Changed reads** during [installation](docs/host.md). Full reads remain
+the default. The backup machine must also select changed reads for the guest.
+
+The first backup reads the whole disk. Later backups of a running VM can use Proxmox's
+change record to read only changed blocks. Each snapshot still represents a complete
+image. If the record is lost or no longer matches the previous snapshot, the job reads
+the whole disk again. A periodic full check compares the disk with the change record.
+
+The backup machine uses [`pieces`](docs/reference/commands.md#pieces) for these backups.
+A restore test verifies the entire image, so it can take much longer than a backup
+that read only a few changed blocks.
 
 ## See it
 
@@ -151,8 +163,9 @@ Works today:
 - the host role: install form, `request`, signed self-update, uninstall;
 - on the backup machine, `status`, `keys`, `space` and `watch`, in the container image of the
   maintainer's own backup machine, with the unpublished control code around them;
-- `stream`, the same program that machine has used for guest images, moved into this tool with
-  its contract unchanged. Switching that machine's guest jobs over to it is prepared, not done.
+- `pieces` for changed-block backups, including full checks and fallback to full reads;
+- `stream` for verifying and restoring images stored in pieces. Older single-stream images
+  remain readable.
 
 Next, in this order, each stage shipped on its own:
 

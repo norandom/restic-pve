@@ -5,12 +5,18 @@ For an admin who looks after the backups on the backup machine and wants to use 
 
 ## What is here and what is not
 
-On the backup machine this repository provides five commands: `status`, `keys`, `space`,
-`watch` and `stream`. They read the backup machine's files and its storage; none of them changes
-a backup. The rest of the backup machine is control code that is not published yet: it holds
-the schedule, calls restic and rclone, writes the records these screens read, and provides the
-setup. Making the backup machine installable from this repository is the next stage (see the
-[README](../README.md#state-and-roadmap)).
+The four screens `status`, `keys`, `space` and `watch` show information about backups.
+The control code also calls [`pieces`](reference/commands.md#pieces) to probe a guest or
+store a complete snapshot using full or changed reads. A probe advances the change record,
+so the next backup reads the whole disk. Use `status` to check a backup without doing a probe.
+
+For a snapshot stored in pieces, `stream verify --pieces` checks the whole image.
+The same layout works with `stream to-vma` and `stream to-raw` using `--pieces`.
+See the [stream contract](reference/stream-contract.md) for the formats.
+
+The separate backup manager provides the schedule, storage configuration and setup,
+and writes the records these screens read. Making the backup machine installable from
+this repository is the next stage (see the [README](../README.md#state-and-roadmap)).
 
 So on a machine without that control code, these screens have nothing to show yet. The paths
 some screens name, such as `docs/guide/07-restore.md` or `./backup.sh`, belong to the control

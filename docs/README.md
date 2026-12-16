@@ -33,7 +33,7 @@ project overview, its limits and the two-minute demo are in the [README](../READ
 
 - [reference/commands.md](reference/commands.md): every subcommand per role, its flags, the
   variables it reads and its exit codes, including the install, uninstall and update details,
-  and `pieces --job FILE` with the probe.
+  and `pieces --job FILE` for probes, full reads, changed reads and full checks.
 - [reference/request-interface.md](reference/request-interface.md): `request ping|info|dump|changes`
   between the machines, the settings file grammar, the SSH and sudo entries, exit codes.
 - [reference/stream-contract.md](reference/stream-contract.md): `stream backup|verify|to-vma|to-raw`,

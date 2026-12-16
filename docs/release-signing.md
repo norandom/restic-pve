@@ -17,7 +17,13 @@ is built into the installed binary. The private key exists in two places: the Gi
 
 ## How a release is made
 
-1. Push a tag: `git tag v1.2.3 && git push origin v1.2.3`.
+Starting with `v1.5.0`, use the same new version for the public binary and the companion
+backup manager. Publish the signed binary first. Keep site configuration and site-specific
+release notes in the private repository.
+
+1. Run the [pre-tag checks](reference/build-and-test.md#tests-that-need-restic-or-perl)
+   including the required restic and Perl tests. Review the public changes for site data.
+   Push the reviewed commit and its tag, for example `git push --atomic origin main refs/tags/v1.5.0` after creating the tag locally.
 2. The job `build` sees no secret. It runs gofmt on `cmd`, `internal`, `retro` and `blockview`,
    then `go vet` and `go test`, builds the binary from the vendored sources in the pinned Go
    image, and writes `VERSION` and `SHA256SUMS`.
@@ -26,6 +32,9 @@ is built into the installed binary. The private key exists in two places: the Gi
 4. After the approval it checks `SHA256SUMS`, refuses to sign when the signing key is not built
    into this release (`relsign embedded`), signs, verifies the signature and publishes the
    release.
+5. Verify the signed assets and pin that version in the backup image. Build and test the
+   image, then publish the companion release with the same tag. If signing or verification
+   fails, keep the previous image pin and investigate before continuing.
 
 A manual run (Actions, release, Run workflow) is a dry run: it builds and keeps the artifacts,
 and nothing is signed or published.
@@ -75,10 +84,10 @@ On your own machine, check that `SHA256SUMS` is signed. `relsign` verifies again
 into it, so build it from the tag you check:
 
 ```sh
-git checkout v1.2.3
+git checkout v1.5.0
 go build -o /tmp/relsign ./cmd/relsign
 mkdir /tmp/rel && cd /tmp/rel
-gh release download v1.2.3 --repo norandom/restic-pve
+gh release download v1.5.0 --repo norandom/restic-pve
 /tmp/relsign verify SHA256SUMS      # SHA256SUMS: signature ok
 sha256sum -c SHA256SUMS             # every asset OK
 ```
